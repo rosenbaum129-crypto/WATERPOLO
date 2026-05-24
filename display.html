@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מסך קהל — כדורמים</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:#000;color:#fff;
+  font-family:'Segoe UI',Tahoma,Arial,sans-serif;
+  min-height:100vh;direction:rtl;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  overflow:hidden;user-select:none;
+}
+
+/* WAITING */
+.waiting{text-align:center;color:#333}
+.waiting .logo{font-size:4rem;margin-bottom:16px}
+.waiting .msg{font-size:1.8rem;color:#444}
+.waiting .sub{font-size:1rem;color:#2a2a2a;margin-top:8px}
+
+/* MAIN DISPLAY */
+.display{width:100%;padding:40px 60px;display:none;flex-direction:column;align-items:center;gap:30px}
+
+/* PERIOD */
+.period-bar{
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:30px;padding:6px 28px;
+  font-size:1.4rem;color:#888;letter-spacing:1px;
+}
+
+/* SCOREBOARD */
+.scoreboard{
+  display:flex;align-items:center;justify-content:center;
+  gap:50px;width:100%;
+}
+.team-block{flex:1;text-align:center}
+.tname{font-size:2.2rem;color:#777;margin-bottom:12px;font-weight:600}
+.tscore{font-size:9rem;font-weight:900;line-height:1}
+.sep{font-size:6rem;color:#333;padding:0 10px}
+
+/* TIMER */
+.timer-wrap{text-align:center}
+.timer{
+  font-size:11rem;font-weight:900;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:6px;line-height:1;
+  color:#00e5ff;
+  text-shadow:0 0 50px rgba(0,229,255,.4);
+  transition:color .3s;
+}
+.timer.warn{color:#ff6d00;text-shadow:0 0 50px rgba(255,109,0,.5)}
+.timer.danger{color:#ff1744;animation:blink .55s infinite alternate;text-shadow:0 0 50px rgba(255,23,68,.6)}
+@keyframes blink{from{opacity:1}to{opacity:.25}}
+
+/* STOPPED BADGE */
+.stopped{
+  position:fixed;top:22px;left:50%;transform:translateX(-50%);
+  background:rgba(255,23,68,.15);border:1px solid rgba(255,23,68,.4);
+  color:#ff1744;padding:7px 24px;border-radius:30px;
+  font-size:1.1rem;font-weight:700;letter-spacing:1px;
+  display:none;
+}
+
+/* GOAL OVERLAY */
+.goal-overlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,.88);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  z-index:100;
+  animation:goIn .3s ease-out;
+  display:none;
+}
+@keyframes goIn{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:scale(1)}}
+.goal-emoji{font-size:7rem;margin-bottom:10px;animation:bounce 0.5s ease infinite alternate}
+@keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-20px)}}
+.goal-text{
+  font-size:8rem;font-weight:900;
+  color:#00e676;
+  text-shadow:0 0 60px rgba(0,230,118,.6);
+  letter-spacing:4px;
+}
+.goal-team{font-size:3.5rem;color:#fff;margin-top:10px;opacity:.85}
+
+/* EXCLUSION OVERLAY */
+.excl-overlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,.88);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  z-index:100;
+  animation:goIn .3s ease-out;
+  display:none;
+}
+.excl-icon{font-size:7rem;margin-bottom:10px}
+.excl-text{font-size:6rem;font-weight:900;color:#ff6d00;text-shadow:0 0 50px rgba(255,109,0,.6)}
+.excl-team{font-size:3rem;color:#fff;margin-top:10px;opacity:.8}
+
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- WAITING STATE -->
+<div class="waiting" id="waiting">
+  <div class="logo">🏊</div>
+  <div class="msg">ממתין לחיבור...</div>
+  <div class="sub">פתח את מסך המזכירות והתחל את המשחק</div>
+</div>
+
+<!-- MAIN DISPLAY -->
+<div class="display" id="display">
+  <div class="period-bar" id="periodBar">רבע 1</div>
+
+  <div class="scoreboard">
+    <div class="team-block">
+      <div class="tname" id="nameA">קבוצה א'</div>
+      <div class="tscore" style="color:#2979ff" id="scA">0</div>
+    </div>
+    <div class="sep">:</div>
+    <div class="team-block">
+      <div class="tscore" style="color:#ff1744" id="scB">0</div>
+      <div class="tname" id="nameB">קבוצה ב'</div>
+    </div>
+  </div>
+
+  <div class="timer-wrap">
+    <div class="timer" id="timer">8:00</div>
+  </div>
+</div>
+
+<!-- STOPPED BADGE -->
+<div class="stopped" id="stoppedBadge">⏸ שעון עצור</div>
+
+<!-- GOAL OVERLAY -->
+<div class="goal-overlay" id="goalOverlay">
+  <div class="goal-emoji">⚽</div>
+  <div class="goal-text">גול!</div>
+  <div class="goal-team" id="goalTeam"></div>
+</div>
+
+<!-- EXCLUSION OVERLAY -->
+<div class="excl-overlay" id="exclOverlay">
+  <div class="excl-icon">🟥</div>
+  <div class="excl-text">הרחקה</div>
+  <div class="excl-team" id="exclTeam"></div>
+</div>
+
+<script>
+const ch = new BroadcastChannel('wp-display-2025');
+let goalT = null, exclT = null;
+
+function fmt(s){const m=Math.floor(s/60),r=s%60;return m+':'+(r<10?'0':'')+r}
+
+ch.onmessage = ({data: d}) => {
+  // Switch to main display
+  document.getElementById('waiting').classList.add('hidden');
+  const disp = document.getElementById('display');
+  disp.style.display = 'flex';
+
+  // Timer
+  const tel = document.getElementById('timer');
+  tel.textContent = fmt(d.secs);
+  tel.className = 'timer';
+  if(d.secs <= 30) tel.classList.add('danger');
+  else if(d.secs <= 60) tel.classList.add('warn');
+
+  // Scores & names
+  document.getElementById('scA').textContent  = d.scores[0];
+  document.getElementById('scB').textContent  = d.scores[1];
+  document.getElementById('nameA').textContent = d.teamA;
+  document.getElementById('nameB').textContent = d.teamB;
+  document.getElementById('periodBar').textContent = 'רבע ' + d.period + ' מתוך ' + d.totalPeriods;
+
+  // Stopped badge
+  document.getElementById('stoppedBadge').style.display = d.running ? 'none' : 'block';
+
+  // Goal animation
+  if(d.flash === 'goal'){
+    if(goalT) clearTimeout(goalT);
+    document.getElementById('goalTeam').textContent = d.flashTeam;
+    const ov = document.getElementById('goalOverlay');
+    ov.style.display = 'flex';
+    goalT = setTimeout(()=>{ ov.style.display='none'; }, 4000);
+  }
+
+  // Exclusion animation
+  if(d.flash === 'excl'){
+    if(exclT) clearTimeout(exclT);
+    document.getElementById('exclTeam').textContent = d.flashTeam;
+    const ov = document.getElementById('exclOverlay');
+    ov.style.display = 'flex';
+    exclT = setTimeout(()=>{ ov.style.display='none'; }, 3000);
+  }
+};
+
+// Click anywhere to go fullscreen
+document.body.addEventListener('click', () => {
+  if(document.documentElement.requestFullscreen)
+    document.documentElement.requestFullscreen().catch(()=>{});
+});
+</script>
+</body>
+</html>
